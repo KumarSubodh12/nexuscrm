@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NexusCRM — Contacts</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<nav class="navbar solid">
+  <div class="nav-logo">NexusCRM<span>Sales Intelligence</span></div>
+  <div class="nav-links">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/contacts" style="color:var(--white)">Contacts</a>
+    <a href="/deals">Pipeline</a>
+    <a href="/tasks">Tasks</a>
+  </div>
+  <div class="nav-actions">
+    <button onclick="logout()" class="btn btn-danger btn-sm">Sign Out</button>
+  </div>
+</nav>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Main</div>
+      <a href="/dashboard" class="sidebar-item">📊 <span>Dashboard</span></a>
+      <a href="/contacts" class="sidebar-item active">👥 <span>Contacts</span></a>
+      <a href="/deals" class="sidebar-item">💼 <span>Pipeline</span></a>
+      <a href="/tasks" class="sidebar-item">✅ <span>Tasks</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sUser" style="font-size:.8rem;color:var(--muted);margin-bottom:8px;"></div>
+      <a href="/admin" id="adminBtn" style="display:none" class="btn btn-outline btn-sm btn-full">⚙ Admin</a>
+    </div>
+  </aside>
+
+  <main class="app-content">
+    <div class="page-header">
+      <div>
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">CRM</div>
+        <div class="page-title">Contacts</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div class="search-wrap">
+          <input type="text" placeholder="Search contacts..." id="searchInput" oninput="searchContacts(this.value)">
+        </div>
+        <select class="form-control" style="width:auto;padding:9px 12px;" onchange="filterByStatus(this.value)">
+          <option value="">All Status</option>
+          <option value="lead">Lead</option>
+          <option value="qualified">Qualified</option>
+          <option value="proposal">Proposal</option>
+          <option value="customer">Customer</option>
+          <option value="lost">Lost</option>
+        </select>
+        <select class="form-control" style="width:auto;padding:9px 12px;" onchange="filterByPriority(this.value)">
+          <option value="">All Priority</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openModal()">+ Add Contact</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <!-- STATS -->
+      <div class="stats-grid" id="contactStats">
+        <div class="stat-card indigo"><div class="stat-icon">👥</div><div class="spinner"></div></div>
+        <div class="stat-card emerald"><div class="stat-icon">✅</div><div class="spinner"></div></div>
+        <div class="stat-card amber"><div class="stat-icon">🔥</div><div class="spinner"></div></div>
+        <div class="stat-card red"><div class="stat-icon">🎯</div><div class="spinner"></div></div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Contact</th>
+              <th>Company / Title</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th>Source</th>
+              <th>Priority</th>
+              <th>Owner</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="contactsBody">
+            <tr><td colspan="8" style="text-align:center;padding:40px;">
+              <div class="spinner" style="margin:0 auto;"></div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="contactModal" style="display:none;" onclick="if(event.target===this)closeModal()">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modalTitle">Add Contact</div>
+    <input type="hidden" id="editId">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input class="form-control" id="cName" placeholder="Vikram Singh">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Work Email</label>
+        <input class="form-control" id="cEmail" type="email" placeholder="vikram@company.com">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input class="form-control" id="cPhone" placeholder="+91-98765-12345">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Company</label>
+        <input class="form-control" id="cCompany" placeholder="Tata Digital">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Job Title</label>
+        <input class="form-control" id="cTitle" placeholder="CTO / VP Sales">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-control" id="cStatus">
+          <option value="lead">Lead</option>
+          <option value="qualified">Qualified</option>
+          <option value="proposal">Proposal</option>
+          <option value="negotiation">Negotiation</option>
+          <option value="customer">Customer</option>
+          <option value="lost">Lost</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Lead Source</label>
+        <select class="form-control" id="cSource">
+          <option value="manual">Manual</option>
+          <option value="linkedin">LinkedIn</option>
+          <option value="referral">Referral</option>
+          <option value="website">Website</option>
+          <option value="conference">Conference</option>
+          <option value="cold_email">Cold Email</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-control" id="cPriority">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea class="form-control" id="cNotes" rows="3" placeholder="Any relevant notes about this contact..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary btn-full" onclick="saveContact()">Save Contact</button>
+      <button class="btn btn-ghost" style="flex-shrink:0;" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+const user = JSON.parse(atob(token.split('.')[1]));
+document.getElementById('sUser').textContent = `${user.name} • ${user.department || 'Sales'}`;
+if (user.role === 'admin') document.getElementById('adminBtn').style.display = 'block';
+
+function logout() { localStorage.clear(); window.location.href = '/'; }
+
+function toast(msg, type = 'info') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = msg;
+  document.getElementById('toastWrap').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+const H = { Authorization: `Bearer ${token}` };
+const statusBadge = {
+  lead: 'badge-indigo', qualified: 'badge-emerald', proposal: 'badge-amber',
+  negotiation: 'badge-amber', customer: 'badge-emerald', lost: 'badge-red'
+};
+
+let allContacts = [];
+
+// ── LOAD STATS ──
+async function loadStats() {
+  try {
+    const r = await fetch('/api/contacts/stats', { headers: H });
+    const d = await r.json();
+    const customers = (d.byStatus || []).find(s => s.status === 'customer')?.count || 0;
+    const leads     = (d.byStatus || []).find(s => s.status === 'lead')?.count || 0;
+    const qualified = (d.byStatus || []).find(s => s.status === 'qualified')?.count || 0;
+    document.getElementById('contactStats').innerHTML = `
+      <div class="stat-card indigo">
+        <div class="stat-icon">👥</div>
+        <div class="stat-val">${d.total}</div>
+        <div class="stat-label">Total Contacts</div>
+        <div class="stat-change up">↑ All time</div>
+      </div>
+      <div class="stat-card emerald">
+        <div class="stat-icon">✅</div>
+        <div class="stat-val">${customers}</div>
+        <div class="stat-label">Active Customers</div>
+        <div class="stat-change up">↑ Converted</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-val">${qualified}</div>
+        <div class="stat-label">Qualified</div>
+        <div class="stat-change up">↑ Hot leads</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-val">${leads}</div>
+        <div class="stat-label">New Leads</div>
+        <div class="stat-change up">↑ This month</div>
+      </div>
+    `;
+  } catch (e) { console.error(e); }
+}
+
+// ── LOAD CONTACTS ──
+async function loadContacts(query = '') {
+  try {
+    const r = await fetch('/api/contacts' + query, { headers: H });
+    allContacts = await r.json();
+    renderTable(allContacts);
+  } catch (e) {
+    document.getElementById('contactsBody').innerHTML =
+      '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted);">Failed to load contacts. Is the server running?</td></tr>';
+  }
+}
+
+function renderTable(contacts) {
+  if (!contacts.length) {
+    document.getElementById('contactsBody').innerHTML = `
+      <tr><td colspan="8">
+        <div class="empty">
+          <div class="empty-icon">👥</div>
+          <h3>No contacts found</h3>
+          <p>Add your first contact to get started</p>
+          <button class="btn btn-primary btn-sm" style="margin-top:16px;" onclick="openModal()">+ Add Contact</button>
+        </div>
+      </td></tr>`;
+    return;
+  }
+  document.getElementById('contactsBody').innerHTML = contacts.map(c => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="width:36px;height:36px;font-size:.8rem;flex-shrink:0;">
+            ${c.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:.875rem;">${c.name}</div>
+            <div style="font-size:.75rem;color:var(--muted);">${c.email || '—'}</div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <div style="font-size:.875rem;font-weight:500;">${c.company || '—'}</div>
+        <div style="font-size:.75rem;color:var(--muted);">${c.title || ''}</div>
+      </td>
+      <td style="font-size:.82rem;color:var(--muted);">${c.phone || '—'}</td>
+      <td><span class="badge ${statusBadge[c.status] || 'badge-muted'}">${c.status}</span></td>
+      <td style="font-size:.8rem;color:var(--muted);">${c.source || '—'}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="p-dot ${c.priority}"></div>
+          <span style="font-size:.8rem;text-transform:capitalize;">${c.priority}</span>
+        </div>
+      </td>
+      <td style="font-size:.8rem;color:var(--muted);">${c.owner_name || '—'}</td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="editContact(${c.id})">✏ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteContact(${c.id}, '${c.name.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── SEARCH & FILTER ──
+function searchContacts(q) {
+  const filtered = allContacts.filter(c =>
+    c.name.toLowerCase().includes(q.toLowerCase()) ||
+    (c.company || '').toLowerCase().includes(q.toLowerCase()) ||
+    (c.email || '').toLowerCase().includes(q.toLowerCase()) ||
+    (c.title || '').toLowerCase().includes(q.toLowerCase())
+  );
+  renderTable(filtered);
+}
+
+function filterByStatus(s) { loadContacts(s ? `?status=${s}` : ''); }
+function filterByPriority(p) { loadContacts(p ? `?priority=${p}` : ''); }
+
+// ── MODAL ──
+function openModal(data = null) {
+  document.getElementById('contactModal').style.display = 'flex';
+  document.getElementById('modalTitle').textContent = data ? 'Edit Contact' : 'Add Contact';
+  document.getElementById('editId').value = data?.id || '';
+  document.getElementById('cName').value = data?.name || '';
+  document.getElementById('cEmail').value = data?.email || '';
+  document.getElementById('cPhone').value = data?.phone || '';
+  document.getElementById('cCompany').value = data?.company || '';
+  document.getElementById('cTitle').value = data?.title || '';
+  document.getElementById('cStatus').value = data?.status || 'lead';
+  document.getElementById('cSource').value = data?.source || 'manual';
+  document.getElementById('cPriority').value = data?.priority || 'medium';
+  document.getElementById('cNotes').value = data?.notes || '';
+}
+function closeModal() { document.getElementById('contactModal').style.display = 'none'; }
+
+// ── EDIT ──
+async function editContact(id) {
+  try {
+    const r = await fetch(`/api/contacts/${id}`, { headers: H });
+    const d = await r.json();
+    openModal(d.contact);
+  } catch (e) { toast('Failed to load contact', 'error'); }
+}
+
+// ── SAVE ──
+async function saveContact() {
+  const id = document.getElementById('editId').value;
+  const body = {
+    name:     document.getElementById('cName').value.trim(),
+    email:    document.getElementById('cEmail').value.trim(),
+    phone:    document.getElementById('cPhone').value.trim(),
+    company:  document.getElementById('cCompany').value.trim(),
+    title:    document.getElementById('cTitle').value.trim(),
+    status:   document.getElementById('cStatus').value,
+    source:   document.getElementById('cSource').value,
+    priority: document.getElementById('cPriority').value,
+    notes:    document.getElementById('cNotes').value.trim(),
+  };
+  if (!body.name) return toast('⚠ Name is required', 'error');
+
+  const url    = id ? `/api/contacts/${id}` : '/api/contacts';
+  const method = id ? 'PUT' : 'POST';
+
+  try {
+    const r = await fetch(url, {
+      method,
+      headers: { ...H, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if (d.success || d.id) {
+      toast(id ? '✅ Contact updated!' : '✅ Contact added!', 'success');
+      closeModal();
+      loadContacts();
+      loadStats();
+    } else { toast('⚠ ' + (d.error || 'Failed'), 'error'); }
+  } catch (e) { toast('⚠ Network error', 'error'); }
+}
+
+// ── DELETE ──
+async function deleteContact(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  try {
+    const r = await fetch(`/api/contacts/${id}`, { method: 'DELETE', headers: H });
+    const d = await r.json();
+    if (d.success) {
+      toast('🗑 Contact deleted');
+      loadContacts();
+      loadStats();
+    }
+  } catch (e) { toast('⚠ Delete failed', 'error'); }
+}
+
+// ── INIT ──
+loadContacts();
+loadStats();
+</script>
+</body>
+</html>

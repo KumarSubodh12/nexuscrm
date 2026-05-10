@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NexusCRM — Pipeline</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="toast-wrap" id="toastWrap"></div>
+<nav class="navbar solid">
+  <div class="nav-logo">NexusCRM<span>Sales Intelligence</span></div>
+  <div class="nav-links">
+    <a href="/dashboard">Dashboard</a><a href="/contacts">Contacts</a>
+    <a href="/deals" style="color:var(--white)">Pipeline</a><a href="/tasks">Tasks</a>
+  </div>
+  <div class="nav-actions"><button onclick="logout()" class="btn btn-danger btn-sm">Sign Out</button></div>
+</nav>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Main</div>
+      <a href="/dashboard" class="sidebar-item">📊 <span>Dashboard</span></a>
+      <a href="/contacts" class="sidebar-item">👥 <span>Contacts</span></a>
+      <a href="/deals" class="sidebar-item active">💼 <span>Pipeline</span></a>
+      <a href="/tasks" class="sidebar-item">✅ <span>Tasks</span></a>
+    </nav>
+  </aside>
+
+  <main class="app-content">
+    <div class="page-header">
+      <div><div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">SALES</div><div class="page-title">Deal Pipeline</div></div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div id="pipelineTotal" style="font-size:.85rem;color:var(--muted);"></div>
+        <button class="btn btn-primary btn-sm" onclick="openDealModal()">+ New Deal</button>
+      </div>
+    </div>
+
+    <div class="page-body" style="overflow-x:auto;">
+      <!-- PIPELINE SUMMARY -->
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;" id="pipelineSummary"></div>
+      <!-- KANBAN -->
+      <div class="kanban" id="kanban"><div class="loading" style="width:100%;"><div class="spinner"></div></div></div>
+    </div>
+  </main>
+</div>
+
+<!-- DEAL MODAL -->
+<div class="modal-overlay" id="dealModal" style="display:none;" onclick="if(event.target===this)closeDealModal()">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeDealModal()">✕</button>
+    <div class="modal-title" id="dealModalTitle">New Deal</div>
+    <input type="hidden" id="dealEditId">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Deal Title *</label><input class="form-control" id="dTitle" placeholder="Enterprise License — Company"></div>
+      <div class="form-group"><label class="form-label">Contact</label><select class="form-control" id="dContact"><option value="">— Select Contact —</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Value (₹)</label><input class="form-control" id="dValue" type="number" placeholder="1000000"></div>
+      <div class="form-group"><label class="form-label">Stage</label>
+        <select class="form-control" id="dStage">
+          <option value="prospecting">Prospecting</option><option value="qualification">Qualification</option>
+          <option value="proposal">Proposal</option><option value="negotiation">Negotiation</option>
+          <option value="closed_won">Closed Won ✅</option><option value="closed_lost">Closed Lost ❌</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Expected Close Date</label><input class="form-control" id="dClose" type="date"></div>
+      <div class="form-group"><label class="form-label">Priority</label>
+        <select class="form-control" id="dPriority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" id="dDesc" rows="2" placeholder="Deal notes and context..."></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary btn-full" onclick="saveDeal()">Save Deal</button>
+      <button class="btn btn-ghost" onclick="closeDealModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+function logout() { localStorage.clear(); window.location.href = '/'; }
+function toast(msg, type='info') {
+  const t = document.createElement('div'); t.className = `toast ${type}`; t.textContent = msg;
+  document.getElementById('toastWrap').appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+const H = { Authorization: `Bearer ${token}` };
+
+const STAGES = ['prospecting','qualification','proposal','negotiation','closed_won','closed_lost'];
+const STAGE_LABELS = { prospecting:'Prospecting', qualification:'Qualification', proposal:'Proposal', negotiation:'Negotiation', closed_won:'Closed Won', closed_lost:'Closed Lost' };
+const STAGE_COLORS = { prospecting:'#6366F1', qualification:'#818CF8', proposal:'#F59E0B', negotiation:'#EC4899', closed_won:'#10B981', closed_lost:'#EF4444' };
+
+async function loadPipeline() {
+  const r = await fetch('/api/deals/pipeline', { headers: H });
+  const pipeline = await r.json();
+
+  // Summary chips
+  let grandTotal = 0;
+  document.getElementById('pipelineSummary').innerHTML = STAGES.map(s => {
+    const data = pipeline[s] || { count:0, total:0 };
+    if (s !== 'closed_lost') grandTotal += data.total;
+    return `<div style="padding:10px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);display:flex;align-items:center;gap:10px;flex-shrink:0;">
+      <div style="width:8px;height:8px;border-radius:50%;background:${STAGE_COLORS[s]};"></div>
+      <div>
+        <div style="font-size:.7rem;color:var(--muted);">${STAGE_LABELS[s]}</div>
+        <div style="font-size:.9rem;font-weight:700;">₹${(data.total/100000).toFixed(1)}L <span style="font-size:.75rem;color:var(--muted);font-weight:400;">(${data.count})</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('pipelineTotal').textContent = `Total Pipeline: ₹${(grandTotal/100000).toFixed(1)}L`;
+
+  // Kanban
+  document.getElementById('kanban').innerHTML = STAGES.map(s => {
+    const data = pipeline[s] || { deals:[], count:0, total:0 };
+    return `
+    <div class="kanban-col">
+      <div class="kanban-header">
+        <div>
+          <div class="kanban-title" style="color:${STAGE_COLORS[s]};">${STAGE_LABELS[s]}</div>
+        </div>
+        <div class="kanban-meta">${data.count} deals</div>
+      </div>
+      <div class="kanban-body" id="col-${s}">
+        ${data.deals.length ? data.deals.map(d => renderDealCard(d)).join('') : `<div style="text-align:center;padding:20px;font-size:.8rem;color:var(--muted);">No deals</div>`}
+      </div>
+      <div class="kanban-total">₹${(data.total/100000).toFixed(1)}L</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDealCard(d) {
+  return `<div class="deal-card ${d.priority}" onclick="openDealModal(${d.id})">
+    <div class="deal-title">${d.title}</div>
+    <div class="deal-company">🏢 ${d.company || d.contact_name || '—'}</div>
+    <div class="deal-value">₹${(d.value/100000).toFixed(1)}L</div>
+    <div class="deal-footer">
+      <span style="font-size:.7rem;color:var(--muted);">${d.expected_close ? '📅 ' + new Date(d.expected_close).toLocaleDateString('en-IN',{month:'short',day:'numeric'}) : '—'}</span>
+      <div style="display:flex;gap:4px;">
+        <div class="p-dot ${d.priority}" title="${d.priority}"></div>
+        <span style="font-size:.7rem;color:var(--muted);">${d.probability}%</span>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:6px;">
+      ${STAGES.filter(s => s !== d.stage).slice(0,2).map(s =>
+        `<button class="btn btn-ghost btn-sm" style="font-size:.65rem;padding:3px 8px;" onclick="event.stopPropagation();moveDeal(${d.id},'${s}')">→ ${STAGE_LABELS[s].split(' ')[0]}</button>`
+      ).join('')}
+    </div>
+  </div>`;
+}
+
+async function moveDeal(id, stage) {
+  const r = await fetch(`/api/deals/${id}/stage`, { method:'PATCH', headers:{ ...H, 'Content-Type':'application/json' }, body: JSON.stringify({ stage }) });
+  if ((await r.json()).success) { toast(`✅ Moved to ${STAGE_LABELS[stage]}`, 'success'); loadPipeline(); }
+}
+
+let contacts = [];
+async function loadContacts() {
+  const r = await fetch('/api/contacts', { headers: H });
+  contacts = await r.json();
+  document.getElementById('dContact').innerHTML = '<option value="">— Select Contact —</option>' +
+    contacts.map(c => `<option value="${c.id}">${c.name} — ${c.company||''}</option>`).join('');
+}
+
+async function openDealModal(id = null) {
+  await loadContacts();
+  document.getElementById('dealModal').style.display = 'flex';
+  document.getElementById('dealModalTitle').textContent = id ? 'Edit Deal' : 'New Deal';
+  document.getElementById('dealEditId').value = id || '';
+  if (id) {
+    const r = await fetch('/api/deals', { headers: H });
+    const deals = await r.json();
+    const d = deals.find(x => x.id == id);
+    if (d) {
+      document.getElementById('dTitle').value = d.title;
+      document.getElementById('dContact').value = d.contact_id || '';
+      document.getElementById('dValue').value = d.value;
+      document.getElementById('dStage').value = d.stage;
+      document.getElementById('dClose').value = d.expected_close || '';
+      document.getElementById('dPriority').value = d.priority;
+      document.getElementById('dDesc').value = d.description || '';
+    }
+  } else {
+    ['dTitle','dValue','dClose','dDesc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('dStage').value = 'prospecting';
+    document.getElementById('dPriority').value = 'medium';
+  }
+}
+function closeDealModal() { document.getElementById('dealModal').style.display = 'none'; }
+
+async function saveDeal() {
+  const id = document.getElementById('dealEditId').value;
+  const body = {
+    title: document.getElementById('dTitle').value, contact_id: document.getElementById('dContact').value || null,
+    value: parseFloat(document.getElementById('dValue').value) || 0, stage: document.getElementById('dStage').value,
+    expected_close: document.getElementById('dClose').value, priority: document.getElementById('dPriority').value,
+    description: document.getElementById('dDesc').value,
+  };
+  if (!body.title) return toast('Title is required', 'error');
+  const url = id ? `/api/deals/${id}` : '/api/deals';
+  const r = await fetch(url, { method: id ? 'PUT' : 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (d.success || d.id) { toast(id ? '✅ Deal updated' : '✅ Deal created', 'success'); closeDealModal(); loadPipeline(); }
+  else toast(d.error, 'error');
+}
+
+loadPipeline();
+</script>
+</body>
+</html>

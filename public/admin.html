@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NexusCRM — Admin</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="toast-wrap" id="toastWrap"></div>
+<nav class="navbar solid">
+  <div class="nav-logo">NexusCRM<span>Admin Portal</span></div>
+  <div class="nav-links">
+    <a href="/dashboard">← Back to CRM</a>
+  </div>
+  <div class="nav-actions">
+    <span id="adminName" style="font-size:.82rem;color:var(--indigo-l);font-weight:600;"></span>
+    <button onclick="logout()" class="btn btn-danger btn-sm">Sign Out</button>
+  </div>
+</nav>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Admin</div>
+      <div class="sidebar-item active" onclick="showTab('overview',this)">📊 <span>Overview</span></div>
+      <div class="sidebar-item" onclick="showTab('users',this)">👥 <span>Users</span></div>
+      <div class="sidebar-item" onclick="showTab('alldeals',this)">💼 <span>All Deals</span></div>
+      <div class="sidebar-item" onclick="showTab('allcontacts',this)">📋 <span>All Contacts</span></div>
+      <div class="sidebar-section">CRM</div>
+      <a href="/dashboard" class="sidebar-item">📊 <span>Dashboard</span></a>
+      <a href="/deals" class="sidebar-item">💼 <span>Pipeline</span></a>
+    </nav>
+  </aside>
+
+  <main class="app-content">
+
+    <!-- OVERVIEW TAB -->
+    <div id="tab-overview">
+      <div class="page-header">
+        <div><div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">ADMIN</div><div class="page-title">Company Overview</div></div>
+      </div>
+      <div class="page-body">
+        <div class="stats-grid" id="adminStats">
+          <div class="stat-card indigo"><div class="spinner"></div></div>
+          <div class="stat-card emerald"><div class="spinner"></div></div>
+          <div class="stat-card amber"><div class="spinner"></div></div>
+          <div class="stat-card red"><div class="spinner"></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="card card-pad">
+            <div style="font-weight:700;margin-bottom:16px;">🏆 Top Performers</div>
+            <div id="topReps"><div class="spinner"></div></div>
+          </div>
+          <div class="card card-pad">
+            <div style="font-weight:700;margin-bottom:16px;">⚡ Recent Activity</div>
+            <div id="adminActivity"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS TAB -->
+    <div id="tab-users" style="display:none;">
+      <div class="page-header">
+        <div><div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">ADMIN</div><div class="page-title">User Management</div></div>
+      </div>
+      <div class="page-body">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Department</th><th>Joined</th><th>Action</th></tr></thead>
+            <tbody id="usersBody"><tr><td colspan="6" style="text-align:center;padding:30px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL DEALS TAB -->
+    <div id="tab-alldeals" style="display:none;">
+      <div class="page-header">
+        <div><div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">ADMIN</div><div class="page-title">All Deals</div></div>
+      </div>
+      <div class="page-body">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Deal</th><th>Contact</th><th>Value</th><th>Stage</th><th>Priority</th><th>Owner</th><th>Close Date</th></tr></thead>
+            <tbody id="allDealsBody"><tr><td colspan="7" style="text-align:center;padding:30px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL CONTACTS TAB -->
+    <div id="tab-allcontacts" style="display:none;">
+      <div class="page-header">
+        <div><div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">ADMIN</div><div class="page-title">All Contacts</div></div>
+      </div>
+      <div class="page-body">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Contact</th><th>Company</th><th>Status</th><th>Source</th><th>Owner</th><th>Created</th></tr></thead>
+            <tbody id="allContactsBody"><tr><td colspan="6" style="text-align:center;padding:30px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+try { const u = JSON.parse(atob(token.split('.')[1])); if (u.role !== 'admin') window.location.href = '/dashboard'; document.getElementById('adminName').textContent = `👑 ${u.name}`; } catch(e) { window.location.href = '/login'; }
+function logout() { localStorage.clear(); window.location.href = '/'; }
+const H = { Authorization: `Bearer ${token}` };
+const STAGE_C = { prospecting:'#6366F1',qualification:'#818CF8',proposal:'#F59E0B',negotiation:'#EC4899',closed_won:'#10B981',closed_lost:'#EF4444' };
+const STATUS_B = { lead:'badge-indigo',qualified:'badge-emerald',proposal:'badge-amber',customer:'badge-emerald',lost:'badge-red' };
+
+function showTab(tab, el) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display = 'none');
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).style.display = 'block';
+  if (el) el.classList.add('active');
+  if (tab === 'users') loadUsers();
+  else if (tab === 'alldeals') loadAllDeals();
+  else if (tab === 'allcontacts') loadAllContacts();
+}
+
+async function loadOverview() {
+  const r = await fetch('/api/admin/stats', { headers: H });
+  const d = await r.json();
+  document.getElementById('adminStats').innerHTML = `
+    <div class="stat-card indigo"><div class="stat-icon">👥</div><div class="stat-val">${d.users}</div><div class="stat-label">Sales Reps</div></div>
+    <div class="stat-card emerald"><div class="stat-icon">💰</div><div class="stat-val">₹${(d.revenue/100000).toFixed(1)}L</div><div class="stat-label">Total Revenue</div></div>
+    <div class="stat-card amber"><div class="stat-icon">📈</div><div class="stat-val">₹${(d.pipeline/100000).toFixed(1)}L</div><div class="stat-label">Pipeline Value</div></div>
+    <div class="stat-card red"><div class="stat-icon">⏰</div><div class="stat-val">${d.pendingTasks}</div><div class="stat-label">Pending Tasks</div></div>
+  `;
+  document.getElementById('topReps').innerHTML = (d.topReps || []).map((rep, i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border2);">
+      <div style="width:28px;height:28px;border-radius:50%;background:rgba(99,102,241,.15);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:var(--indigo-l);">${i+1}</div>
+      <div class="avatar" style="width:34px;height:34px;font-size:.8rem;">${rep.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+      <div style="flex:1;"><div style="font-size:.875rem;font-weight:600;">${rep.name}</div><div style="font-size:.75rem;color:var(--muted);">${rep.department} • ${rep.deals} deals</div></div>
+      <div style="font-size:.9rem;font-weight:700;color:var(--indigo-l);">₹${(rep.revenue/100000).toFixed(1)}L</div>
+    </div>
+  `).join('');
+  const typeIcon = { email:'📧',call:'📞',meeting:'🤝',demo:'💻',created:'✨',note:'📝',deal:'💼',stage_change:'🔄' };
+  document.getElementById('adminActivity').innerHTML = (d.activities || []).slice(0,8).map(a => `
+    <div class="activity-item">
+      <div class="activity-icon" style="background:rgba(99,102,241,.1);">${typeIcon[a.type]||'⚡'}</div>
+      <div class="activity-body"><div class="activity-title">${a.title}</div><div class="activity-meta">${a.user_name||'Team'} • ${new Date(a.created_at).toLocaleDateString('en-IN')}</div></div>
+    </div>
+  `).join('');
+}
+
+async function loadUsers() {
+  const r = await fetch('/api/admin/users', { headers: H });
+  const users = await r.json();
+  document.getElementById('usersBody').innerHTML = users.map(u => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar" style="width:34px;height:34px;font-size:.78rem;">${u.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div><div style="font-weight:600;">${u.name}</div></div></td>
+      <td style="color:var(--muted);font-size:.85rem;">${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-indigo':'badge-muted'}">${u.role}</span></td>
+      <td style="font-size:.85rem;">${u.department||'—'}</td>
+      <td style="font-size:.8rem;color:var(--muted);">${new Date(u.created_at).toLocaleDateString('en-IN')}</td>
+      <td>${u.role!=='admin'?`<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},'${u.name}')">Remove</button>`:'<span style="font-size:.75rem;color:var(--muted);">Owner</span>'}</td>
+    </tr>
+  `).join('');
+}
+
+async function deleteUser(id, name) {
+  if (!confirm(`Remove "${name}"? This cannot be undone.`)) return;
+  const r = await fetch(`/api/admin/users/${id}`, { method:'DELETE', headers: H });
+  if ((await r.json()).success) { const t=document.createElement('div');t.className='toast success';t.textContent='User removed';document.getElementById('toastWrap').appendChild(t);setTimeout(()=>t.remove(),3000); loadUsers(); }
+}
+
+async function loadAllDeals() {
+  const r = await fetch('/api/admin/deals', { headers: H });
+  const deals = await r.json();
+  document.getElementById('allDealsBody').innerHTML = deals.map(d => `
+    <tr>
+      <td style="font-weight:600;font-size:.875rem;">${d.title}</td>
+      <td><div style="font-size:.85rem;">${d.contact_name||'—'}</div><div style="font-size:.75rem;color:var(--muted);">${d.company||''}</div></td>
+      <td style="font-weight:700;color:var(--indigo-l);">₹${(d.value/100000).toFixed(1)}L</td>
+      <td><span style="font-size:.75rem;padding:3px 9px;border-radius:10px;background:${STAGE_C[d.stage]||'#6366F1'}22;color:${STAGE_C[d.stage]||'#6366F1'};border:1px solid ${STAGE_C[d.stage]||'#6366F1'}44;">${d.stage.replace('_',' ')}</span></td>
+      <td><div class="p-dot ${d.priority}"></div></td>
+      <td style="font-size:.8rem;color:var(--muted);">${d.owner||'—'}</td>
+      <td style="font-size:.8rem;color:var(--muted);">${d.expected_close||'—'}</td>
+    </tr>
+  `).join('');
+}
+
+async function loadAllContacts() {
+  const r = await fetch('/api/admin/contacts', { headers: H });
+  const contacts = await r.json();
+  document.getElementById('allContactsBody').innerHTML = contacts.map(c => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar" style="width:32px;height:32px;font-size:.75rem;">${c.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div><div><div style="font-weight:600;font-size:.875rem;">${c.name}</div><div style="font-size:.75rem;color:var(--muted);">${c.email||''}</div></div></div></td>
+      <td style="font-size:.875rem;">${c.company||'—'}</td>
+      <td><span class="badge ${STATUS_B[c.status]||'badge-muted'}">${c.status}</span></td>
+      <td style="font-size:.8rem;color:var(--muted);">${c.source||'—'}</td>
+      <td style="font-size:.8rem;color:var(--muted);">${c.owner||'—'}</td>
+      <td style="font-size:.8rem;color:var(--muted);">${new Date(c.created_at).toLocaleDateString('en-IN')}</td>
+    </tr>
+  `).join('');
+}
+
+loadOverview();
+</script>
+</body>
+</html>

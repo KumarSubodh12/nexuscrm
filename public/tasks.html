@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NexusCRM — Tasks</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="toast-wrap" id="toastWrap"></div>
+<nav class="navbar solid">
+  <div class="nav-logo">NexusCRM<span>Sales Intelligence</span></div>
+  <div class="nav-links">
+    <a href="/dashboard">Dashboard</a><a href="/contacts">Contacts</a>
+    <a href="/deals">Pipeline</a><a href="/tasks" style="color:var(--white)">Tasks</a>
+  </div>
+  <div class="nav-actions"><button onclick="logout()" class="btn btn-danger btn-sm">Sign Out</button></div>
+</nav>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Main</div>
+      <a href="/dashboard" class="sidebar-item">📊 <span>Dashboard</span></a>
+      <a href="/contacts" class="sidebar-item">👥 <span>Contacts</span></a>
+      <a href="/deals" class="sidebar-item">💼 <span>Pipeline</span></a>
+      <a href="/tasks" class="sidebar-item active">✅ <span>Tasks</span></a>
+    </nav>
+  </aside>
+
+  <main class="app-content">
+    <div class="page-header">
+      <div><div style="font-size:.75rem;color:var(--muted);margin-bottom:4px;">PRODUCTIVITY</div><div class="page-title">Tasks</div></div>
+      <div style="display:flex;gap:10px;">
+        <div class="tabs">
+          <button class="tab active" onclick="filterTasks('',this)">All</button>
+          <button class="tab" onclick="filterTasks('pending',this)">Pending</button>
+          <button class="tab" onclick="filterTasks('in_progress',this)">In Progress</button>
+          <button class="tab" onclick="filterTasks('completed',this)">Done</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Add Task</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;" id="taskStats">
+        <div class="stat-card amber"><div class="stat-icon">⏰</div><div class="spinner"></div></div>
+        <div class="stat-card indigo"><div class="stat-icon">🔄</div><div class="spinner"></div></div>
+        <div class="stat-card emerald"><div class="stat-icon">✅</div><div class="spinner"></div></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;" id="tasksList">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="taskModal" style="display:none;" onclick="if(event.target===this)closeTaskModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeTaskModal()">✕</button>
+    <div class="modal-title">Add Task</div>
+    <div class="form-group"><label class="form-label">Task Title *</label><input class="form-control" id="tTitle" placeholder="Follow up with client..."></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Type</label>
+        <select class="form-control" id="tType">
+          <option value="task">Task</option><option value="call">Call</option>
+          <option value="email">Email</option><option value="meeting">Meeting</option><option value="follow_up">Follow Up</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Priority</label>
+        <select class="form-control" id="tPriority">
+          <option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Due Date</label><input class="form-control" id="tDue" type="datetime-local"></div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" id="tDesc" rows="2" placeholder="Task details..."></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary btn-full" onclick="saveTask()">Save Task</button>
+      <button class="btn btn-ghost" onclick="closeTaskModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+function logout() { localStorage.clear(); window.location.href = '/'; }
+function toast(msg, type='info') {
+  const t = document.createElement('div'); t.className = `toast ${type}`; t.textContent = msg;
+  document.getElementById('toastWrap').appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+const H = { Authorization: `Bearer ${token}` };
+const typeIcon = { task:'📋', call:'📞', email:'📧', meeting:'🤝', follow_up:'🔔' };
+const priorityColor = { high:'var(--red)', medium:'var(--amber)', low:'var(--emerald)' };
+const statusBadge = { pending:'badge-amber', in_progress:'badge-indigo', completed:'badge-emerald' };
+
+let allTasks = [];
+
+async function loadTasks(status='') {
+  const r = await fetch('/api/tasks' + (status ? `?status=${status}` : ''), { headers: H });
+  allTasks = await r.json();
+
+  // Stats
+  const pending = allTasks.filter(t => t.status === 'pending').length;
+  const inProg = allTasks.filter(t => t.status === 'in_progress').length;
+  const done = allTasks.filter(t => t.status === 'completed').length;
+  document.getElementById('taskStats').innerHTML = `
+    <div class="stat-card amber"><div class="stat-icon">⏰</div><div class="stat-val">${pending}</div><div class="stat-label">Pending</div></div>
+    <div class="stat-card indigo"><div class="stat-icon">🔄</div><div class="stat-val">${inProg}</div><div class="stat-label">In Progress</div></div>
+    <div class="stat-card emerald"><div class="stat-icon">✅</div><div class="stat-val">${done}</div><div class="stat-label">Completed</div></div>
+  `;
+
+  if (!allTasks.length) {
+    document.getElementById('tasksList').innerHTML = `<div class="empty"><div class="empty-icon">✅</div><h3>No tasks found</h3><p>Add your first task to get started</p></div>`;
+    return;
+  }
+  document.getElementById('tasksList').innerHTML = allTasks.map(t => {
+    const overdue = t.due_date && new Date(t.due_date) < new Date() && t.status !== 'completed';
+    return `<div class="card" style="padding:16px 20px;display:flex;align-items:center;gap:16px;${t.status==='completed'?'opacity:.6':''}">
+      <div style="font-size:1.4rem;">${typeIcon[t.type]||'📋'}</div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.9rem;${t.status==='completed'?'text-decoration:line-through':''}">${t.title}</div>
+        <div style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap;">
+          ${t.contact_name ? `<span style="font-size:.75rem;color:var(--muted);">👥 ${t.contact_name}</span>` : ''}
+          ${t.due_date ? `<span style="font-size:.75rem;color:${overdue?'var(--red)':'var(--muted)'};">${overdue?'⚠️ Overdue: ':'📅 '}${new Date(t.due_date).toLocaleDateString('en-IN',{month:'short',day:'numeric'})}</span>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <div class="p-dot ${t.priority}" title="${t.priority}"></div>
+        <span class="badge ${statusBadge[t.status]||'badge-muted'}">${t.status.replace('_',' ')}</span>
+        ${t.status !== 'completed' ? `<button class="btn btn-emerald btn-sm" onclick="markDone(${t.id})">✓ Done</button>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})">Del</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterTasks(status, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  loadTasks(status);
+}
+
+async function markDone(id) {
+  const r = await fetch(`/api/tasks/${id}/status`, { method:'PATCH', headers:{ ...H,'Content-Type':'application/json' }, body:JSON.stringify({ status:'completed' }) });
+  if ((await r.json()).success) { toast('✅ Task completed!', 'success'); loadTasks(); }
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  const r = await fetch(`/api/tasks/${id}`, { method:'DELETE', headers: H });
+  if ((await r.json()).success) { toast('🗑 Task deleted'); loadTasks(); }
+}
+
+function openTaskModal() { document.getElementById('taskModal').style.display = 'flex'; }
+function closeTaskModal() { document.getElementById('taskModal').style.display = 'none'; }
+
+async function saveTask() {
+  const body = {
+    title: document.getElementById('tTitle').value, type: document.getElementById('tType').value,
+    priority: document.getElementById('tPriority').value, due_date: document.getElementById('tDue').value,
+    description: document.getElementById('tDesc').value,
+  };
+  if (!body.title) return toast('Title is required', 'error');
+  const r = await fetch('/api/tasks', { method:'POST', headers:{ ...H,'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  const d = await r.json();
+  if (d.success || d.id) { toast('✅ Task added', 'success'); closeTaskModal(); loadTasks(); }
+  else toast(d.error, 'error');
+}
+
+loadTasks();
+</script>
+</body>
+</html>

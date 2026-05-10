@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NexusCRM — Sign In</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+body{display:flex;min-height:100vh}
+.login-left{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 40% 50%,rgba(99,102,241,.08),transparent 70%),var(--bg)}
+#login-canvas{position:absolute;inset:0;width:100%;height:100%}
+.login-left-content{position:relative;z-index:2;padding:60px;max-width:520px}
+.login-left-content h2{font-size:2.5rem;font-weight:800;margin-bottom:16px;line-height:1.1}
+.login-left-content p{color:var(--muted);font-size:1rem;margin-bottom:40px}
+.feature-list{display:flex;flex-direction:column;gap:14px}
+.feat-item{display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(99,102,241,.06);border:1px solid var(--border);border-radius:var(--r)}
+.feat-icon{width:38px;height:38px;border-radius:var(--r);background:rgba(99,102,241,.15);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.feat-text strong{display:block;font-size:.9rem;font-weight:600;margin-bottom:2px}
+.feat-text span{font-size:.8rem;color:var(--muted)}
+
+.login-right{width:440px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;padding:48px 40px;overflow-y:auto}
+.auth-logo{font-family:var(--ff-head);font-size:1.6rem;font-weight:800;background:linear-gradient(135deg,var(--indigo-l),var(--emerald));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:32px;display:block}
+.auth-logo small{display:block;font-family:var(--ff);font-size:.62rem;letter-spacing:3px;-webkit-text-fill-color:var(--muted);font-weight:400;text-transform:uppercase}
+.auth-tabs{display:flex;gap:0;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:28px}
+.auth-tab{flex:1;padding:11px;font-size:.82rem;font-weight:600;background:transparent;border:none;color:var(--muted);cursor:pointer;transition:all .25s;letter-spacing:.3px}
+.auth-tab.active{background:rgba(99,102,241,.15);color:var(--indigo-l)}
+.auth-form{display:none;flex-direction:column}
+.auth-form.active{display:flex}
+.err-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:var(--r);padding:12px 14px;font-size:.82rem;color:#FCA5A5;margin-bottom:16px;display:none}
+.ok-box{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:var(--r);padding:12px 14px;font-size:.82rem;color:var(--emerald-l);margin-bottom:16px;display:none}
+.auth-footer{margin-top:auto;padding-top:32px;border-top:1px solid var(--border2);font-size:.75rem;color:rgba(100,116,139,.5);text-align:center;line-height:1.8}
+.demo-hint{background:rgba(99,102,241,.08);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:20px;font-size:.78rem;color:var(--muted)}
+.demo-hint strong{color:var(--indigo-l);display:block;margin-bottom:6px}
+.demo-hint code{background:rgba(99,102,241,.15);padding:2px 6px;border-radius:4px;font-size:.75rem;color:var(--indigo-l)}
+@media(max-width:768px){body{flex-direction:column}.login-left{display:none}.login-right{width:100%;border-left:none}}
+</style>
+</head>
+<body>
+<div class="login-left">
+  <canvas id="login-canvas"></canvas>
+  <div class="login-left-content">
+    <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:20px;font-size:.75rem;font-weight:600;color:var(--emerald-l);margin-bottom:24px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--emerald);display:inline-block;"></span>
+      All systems operational
+    </div>
+    <h2>Sales intelligence<br>that <span style="background:linear-gradient(135deg,var(--indigo-l),var(--emerald));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">actually works</span></h2>
+    <p>Join thousands of sales professionals who use NexusCRM to close more deals, faster.</p>
+    <div class="feature-list">
+      <div class="feat-item"><div class="feat-icon">📊</div><div class="feat-text"><strong>Visual Pipeline</strong><span>Kanban board with drag & drop stages</span></div></div>
+      <div class="feat-item"><div class="feat-icon">🎯</div><div class="feat-text"><strong>Contact Intelligence</strong><span>360° view with full activity timeline</span></div></div>
+      <div class="feat-item"><div class="feat-icon">📈</div><div class="feat-text"><strong>Revenue Analytics</strong><span>Real-time dashboards & forecasting</span></div></div>
+      <div class="feat-item"><div class="feat-icon">👑</div><div class="feat-text"><strong>Admin Control</strong><span>Team management & performance tracking</span></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="login-right">
+  <a href="/" class="auth-logo">NexusCRM<small>Sales Intelligence Platform</small></a>
+  <div class="auth-tabs">
+    <button class="auth-tab active" id="loginTab" onclick="switchTab('login')">Sign In</button>
+    <button class="auth-tab" id="registerTab" onclick="switchTab('register')">Create Account</button>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="auth-form active" id="loginForm">
+    <div class="demo-hint">
+      <strong>🚀 Demo Credentials</strong>
+      Admin: <code>admin@nexuscrm.io</code> / <code>Admin@NexusCRM2024</code><br>
+      Sales: <code>priya@nexuscrm.io</code> / <code>Sales@123</code>
+    </div>
+    <div class="err-box" id="loginErr"></div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="lEmail" placeholder="you@company.com"></div>
+    <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-control" id="lPass" placeholder="••••••••"></div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:20px;"><a href="#" style="font-size:.8rem;color:var(--indigo-l);">Forgot password?</a></div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()" id="loginBtn">Sign In to NexusCRM</button>
+    <div style="text-align:center;margin-top:20px;font-size:.8rem;color:var(--muted);">Don't have an account? <a href="#" onclick="switchTab('register')" style="color:var(--indigo-l);font-weight:600;">Sign up free</a></div>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="auth-form" id="registerForm">
+    <div class="err-box" id="regErr"></div>
+    <div class="ok-box" id="regOk"></div>
+    <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-control" id="rName" placeholder="Alex Carter"></div>
+    <div class="form-group"><label class="form-label">Work Email</label><input type="email" class="form-control" id="rEmail" placeholder="you@company.com"></div>
+    <div class="form-group"><label class="form-label">Department</label><select class="form-control" id="rDept"><option>Sales</option><option>Business Development</option><option>Account Management</option><option>Revenue Operations</option><option>Marketing</option></select></div>
+    <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-control" id="rPass" placeholder="Min. 6 characters"></div>
+    <div style="margin-bottom:20px;"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:.82rem;color:var(--muted);"><input type="checkbox" id="terms" style="margin-top:2px;accent-color:var(--indigo);"><span>I agree to the <a href="#" style="color:var(--indigo-l);">Terms</a> and <a href="#" style="color:var(--indigo-l);">Privacy Policy</a></span></label></div>
+    <button class="btn btn-primary btn-full" onclick="doRegister()" id="regBtn">Create Account</button>
+    <div style="text-align:center;margin-top:20px;font-size:.8rem;color:var(--muted);">Already have an account? <a href="#" onclick="switchTab('login')" style="color:var(--indigo-l);font-weight:600;">Sign in</a></div>
+  </div>
+
+  <div class="auth-footer">🔐 256-bit SSL encryption • SOC 2 Compliant<br>© 2024 NexusCRM Technologies Pvt. Ltd.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Already logged in?
+try { const u=JSON.parse(atob(localStorage.getItem('token').split('.')[1])); window.location.href=u.role==='admin'?'/admin':'/dashboard'; } catch(e){}
+const urlP=new URLSearchParams(location.search); if(urlP.get('tab')==='register') switchTab('register');
+
+function switchTab(tab){document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.auth-form').forEach(f=>f.classList.remove('active'));document.getElementById(tab+'Tab').classList.add('active');document.getElementById(tab+'Form').classList.add('active');}
+function showErr(id,msg){const e=document.getElementById(id);e.textContent='⚠ '+msg;e.style.display='block';setTimeout(()=>e.style.display='none',5000);}
+
+async function doLogin(){
+  const email=document.getElementById('lEmail').value.trim(),pass=document.getElementById('lPass').value;
+  if(!email||!pass) return showErr('loginErr','Email and password required');
+  document.getElementById('loginBtn').textContent='Signing in...';document.getElementById('loginBtn').disabled=true;
+  try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);
+    localStorage.setItem('token',d.token);localStorage.setItem('user',JSON.stringify(d.user));
+    window.location.href=d.user.role==='admin'?'/admin':'/dashboard';
+  }catch(e){showErr('loginErr',e.message);document.getElementById('loginBtn').textContent='Sign In to NexusCRM';document.getElementById('loginBtn').disabled=false;}
+}
+
+async function doRegister(){
+  const name=document.getElementById('rName').value.trim(),email=document.getElementById('rEmail').value.trim(),dept=document.getElementById('rDept').value,pass=document.getElementById('rPass').value;
+  if(!name||!email||!pass) return showErr('regErr','All fields required');
+  if(pass.length<6) return showErr('regErr','Password min 6 characters');
+  if(!document.getElementById('terms').checked) return showErr('regErr','Please accept terms');
+  document.getElementById('regBtn').textContent='Creating account...';document.getElementById('regBtn').disabled=true;
+  try{const r=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass,department:dept})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);
+    localStorage.setItem('token',d.token);localStorage.setItem('user',JSON.stringify(d.user));
+    const ok=document.getElementById('regOk');ok.textContent=`✅ Welcome, ${name}! Redirecting...`;ok.style.display='block';
+    setTimeout(()=>window.location.href='/dashboard',1500);
+  }catch(e){showErr('regErr',e.message);document.getElementById('regBtn').textContent='Create Account';document.getElementById('regBtn').disabled=false;}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=document.querySelector('.auth-form.active');if(f.id==='loginForm')doLogin();else doRegister();}});
+
+// Mini 3D wheel for login page background
+(function(){
+  const canvas=document.getElementById('login-canvas');if(!canvas)return;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setClearColor(0,0);
+  const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(55,1,0.1,200);camera.position.set(0,2,20);
+  function resize(){const p=canvas.parentElement;const w=p.offsetWidth,h=p.offsetHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  resize();window.addEventListener('resize',resize);
+  scene.add(new THREE.AmbientLight(0x1a1f3c,3));
+  const il=new THREE.PointLight(0x6366F1,5,40);il.position.set(-5,5,8);scene.add(il);
+  const el=new THREE.PointLight(0x10B981,3,30);el.position.set(5,-3,6);scene.add(el);
+  const wheel=new THREE.Group();scene.add(wheel);
+  const R=6;
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R,.12,12,80),new THREE.MeshPhongMaterial({color:0x6366F1,emissive:0x6366F1,emissiveIntensity:.4})));
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R*.55,.08,8,60),new THREE.MeshPhongMaterial({color:0x10B981,emissive:0x10B981,emissiveIntensity:.3})));
+  for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2;const s=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,R-.2,6),new THREE.MeshPhongMaterial({color:0x1E2535}));s.position.set(Math.cos(a)*R/2,Math.sin(a)*R/2,0);s.rotation.z=a+Math.PI/2;wheel.add(s);}
+  wheel.add(new THREE.Mesh(new THREE.SphereGeometry(.4,16,16),new THREE.MeshPhongMaterial({color:0x6366F1,emissive:0x6366F1,emissiveIntensity:.6})));
+  const gCols=[0x6366F1,0x10B981,0xF59E0B,0xEC4899];
+  for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2;const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.45,.4),new THREE.MeshPhongMaterial({color:gCols[i%4],emissive:gCols[i%4],emissiveIntensity:.25,transparent:true,opacity:.85})));g.position.set(Math.cos(a)*R,Math.sin(a)*R,0);g.rotation.z=-a;wheel.add(g);}
+  // Particles
+  const pg=new THREE.BufferGeometry();const pp=new Float32Array(600*3);const pc=new Float32Array(600*3);
+  for(let i=0;i<600;i++){pp[i*3]=(Math.random()-.5)*40;pp[i*3+1]=(Math.random()-.5)*28;pp[i*3+2]=(Math.random()-.5)*15-5;const c=i%3===0?[.388,.4,.945]:i%3===1?[.063,.725,.506]:[.961,.62,.043];pc[i*3]=c[0];pc[i*3+1]=c[1];pc[i*3+2]=c[2];}
+  pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
+  scene.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.1,vertexColors:true,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false})));
+  const clk=new THREE.Clock();
+  (function animate(){requestAnimationFrame(animate);const t=clk.getElapsedTime();wheel.rotation.z=t*.18;renderer.render(scene,camera);})();
+})();
+</script>
+</body>
+</html>
